@@ -101,22 +101,6 @@ pub(crate) struct StreamingSound {
 	shared: Arc<Shared>,
 }
 
-impl Drop for StreamingSound {
-	fn drop(&mut self) {
-		self.shared.dropped.store(true, Ordering::Release);
-		let handle = self
-			.shared
-			.handle
-			.swap(std::ptr::NonNull::dangling().as_ptr(), Ordering::SeqCst);
-		if !handle.is_null() {
-			// SAFETY: pointer initially stored once from a Box
-			let handle = unsafe { Box::from_raw(handle) };
-			handle.thread().unpark();
-			let _ = handle.join();
-		}
-	}
-}
-
 impl StreamingSound {
 	#[must_use]
 	pub(super) fn new<Error: Send + 'static>(
